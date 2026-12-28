@@ -210,3 +210,52 @@ jobs:
             reports/json/trivy.json
             reports/sarif/trivy.sarif
           if-no-files-found: warn
+  checkov-scan:
+    name: Checkov Infrastructure and CI/CD Policy Scan
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Pull Checkov Scanner
+        run: docker pull bridgecrew/checkov:3.4.20
+
+      - name: Prepare Checkov Reports
+        run: |
+          mkdir -p reports/json
+          mkdir -p reports/sarif
+
+      - name: Run Checkov JSON Scan
+        run: |
+          docker run --rm \
+            -v "$PWD:/repo" \
+            -w /repo \
+            bridgecrew/checkov:3.4.20 \
+            -f .github/workflows/ci.yml \
+            --framework github_actions \
+            --soft-fail \
+            -o json \
+            --output-file-path /repo/reports/json/checkov-ci
+
+      - name: Run Checkov SARIF Scan
+        run: |
+          docker run --rm \
+            -v "$PWD:/repo" \
+            -w /repo \
+            bridgecrew/checkov:3.4.20 \
+            -f .github/workflows/ci.yml \
+            --framework github_actions \
+            --soft-fail \
+            -o sarif \
+            --output-file-path /repo/reports/sarif/checkov-ci
+
+      - name: Upload Checkov Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: checkov-security-reports
+          path: |
+            reports/json/checkov-ci/
+            reports/sarif/checkov-ci/
+          if-no-files-found: warn
