@@ -62,3 +62,50 @@ jobs:
         run: |
           docker stop juice-shop-ci || true
           docker rm juice-shop-ci || true
+
+  gitleaks-scan:
+    name: Gitleaks Secret Detection
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Pull Gitleaks Image
+        run: docker pull ghcr.io/gitleaks/gitleaks:v8.30.1
+
+      - name: Run Gitleaks JSON Scan
+        run: |
+          docker run --rm \
+            -v "$PWD:/repo" \
+            -w /repo \
+            ghcr.io/gitleaks/gitleaks:v8.30.1 \
+            git . \
+            --report-format json \
+            --report-path reports/json/gitleaks.json \
+            --redact \
+            --exit-code 0
+
+      - name: Run Gitleaks SARIF Scan
+        run: |
+          docker run --rm \
+            -v "$PWD:/repo" \
+            -w /repo \
+            ghcr.io/gitleaks/gitleaks:v8.30.1 \
+            git . \
+            --report-format sarif \
+            --report-path reports/sarif/gitleaks.sarif \
+            --redact \
+            --exit-code 0
+
+      - name: Upload Gitleaks Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gitleaks-security-reports
+          path: |
+            reports/json/gitleaks.json
+            reports/sarif/gitleaks.sarif
+          if-no-files-found: warn
