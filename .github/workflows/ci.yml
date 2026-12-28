@@ -109,3 +109,43 @@ jobs:
             reports/json/gitleaks.json
             reports/sarif/gitleaks.sarif
           if-no-files-found: warn
+  semgrep-scan:
+    name: Semgrep SAST Security Scan
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Pull Semgrep Image
+        run: docker pull semgrep/semgrep:latest
+
+      - name: Run Semgrep JSON Scan
+        run: |
+          docker run --rm \
+            -v "$PWD:/src" \
+            -w /src \
+            semgrep/semgrep:latest \
+            semgrep scan --config auto --json \
+            --output reports/json/semgrep.json .
+
+      - name: Run Semgrep SARIF Scan
+        run: |
+          docker run --rm \
+            -v "$PWD:/src" \
+            -w /src \
+            semgrep/semgrep:latest \
+            semgrep scan --config auto --sarif \
+            --output reports/sarif/semgrep.sarif .
+
+      - name: Upload Semgrep Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: semgrep-security-reports
+          path: |
+            reports/json/semgrep.json
+            reports/sarif/semgrep.sarif
+          if-no-files-found: warn
