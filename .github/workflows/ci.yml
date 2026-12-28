@@ -149,3 +149,64 @@ jobs:
             reports/json/semgrep.json
             reports/sarif/semgrep.sarif
           if-no-files-found: warn
+  trivy-scan:
+    name: Trivy Vulnerability and Secret Scan
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Pull OWASP Juice Shop Image
+        run: docker pull bkimminich/juice-shop
+
+      - name: Pull Trivy Scanner
+        run: docker pull aquasec/trivy:0.77.0
+
+      - name: Prepare Trivy Reports
+        run: |
+          mkdir -p reports/json
+          mkdir -p reports/sarif
+          mkdir -p "$HOME/.cache/trivy"
+
+      - name: Run Trivy JSON Scan
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "$PWD:/workspace" \
+            -v "$HOME/.cache/trivy:/root/.cache/" \
+            -w /workspace \
+            aquasec/trivy:0.77.0 \
+            --timeout 30m \
+            image \
+            --scanners vuln,secret \
+            --exit-code 0 \
+            --format json \
+            --output /workspace/reports/json/trivy.json \
+            bkimminich/juice-shop
+
+      - name: Run Trivy SARIF Scan
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "$PWD:/workspace" \
+            -v "$HOME/.cache/trivy:/root/.cache/" \
+            -w /workspace \
+            aquasec/trivy:0.77.0 \
+            --timeout 30m \
+            image \
+            --scanners vuln,secret \
+            --exit-code 0 \
+            --format sarif \
+            --output /workspace/reports/sarif/trivy.sarif \
+            bkimminich/juice-shop
+
+      - name: Upload Trivy Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-security-reports
+          path: |
+            reports/json/trivy.json
+            reports/sarif/trivy.sarif
+          if-no-files-found: warn
