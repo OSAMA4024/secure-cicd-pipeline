@@ -328,3 +328,47 @@ jobs:
         run: |
           docker stop juice-shop-zap || true
           docker rm juice-shop-zap || true
+  syft-scan:
+    name: Syft Software Bill of Materials Generation
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Pull OWASP Juice Shop Image
+        run: docker pull bkimminich/juice-shop
+
+      - name: Pull Syft Scanner
+        run: docker pull anchore/syft:latest
+
+      - name: Prepare SBOM Reports
+        run: |
+          mkdir -p reports/json
+          mkdir -p reports/sbom
+
+      - name: Generate Syft JSON and SPDX SBOM
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "$PWD:/work" \
+            anchore/syft:latest \
+            scan docker:bkimminich/juice-shop \
+            -o syft-json=/work/reports/json/syft.json \
+            -o spdx-json=/work/reports/sbom/syft.spdx.json
+
+      - name: Validate SBOM Reports
+        run: |
+          python3 -m json.tool reports/json/syft.json > /dev/null
+          python3 -m json.tool reports/sbom/syft.spdx.json > /dev/null
+          echo "Both SBOM reports are valid JSON!"
+
+      - name: Upload Syft SBOM Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: syft-sbom-reports
+          path: |
+            reports/json/syft.json
+            reports/sbom/syft.spdx.json
+          if-no-files-found: warn
