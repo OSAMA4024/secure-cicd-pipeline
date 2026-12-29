@@ -1,4 +1,7 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
+from sqlalchemy import text
+
+from app.database import engine, test_database_connection
 
 app = FastAPI(
     title="Secure CI/CD Pipeline API",
@@ -21,3 +24,24 @@ def health_check():
         "status": "healthy",
         "service": "Secure CI/CD Backend"
     }
+
+
+@app.get("/database/health")
+def database_health():
+    try:
+        test_database_connection()
+
+        with engine.connect() as connection:
+            result = connection.execute(text("SELECT current_database()"))
+            database_name = result.scalar()
+
+        return {
+            "status": "connected",
+            "database": database_name
+        }
+
+    except Exception:
+        raise HTTPException(
+            status_code=503,
+            detail="Database connection failed"
+        )
