@@ -1,3 +1,4 @@
+from app.api.findings import router as findings_router
 from fastapi import FastAPI, HTTPException
 from sqlalchemy import text
 
@@ -9,7 +10,7 @@ app = FastAPI(
     version="1.0.0",
 )
 
-
+app.include_router(findings_router)
 @app.get("/")
 def root():
     return {

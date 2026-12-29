@@ -24,6 +24,7 @@ SessionLocal = sessionmaker(
 
 Base = declarative_base()
 
+from app.models import Finding
 
 def get_db():
     db = SessionLocal()
