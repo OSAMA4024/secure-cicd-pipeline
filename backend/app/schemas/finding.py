@@ -13,6 +13,9 @@ class FindingBase(BaseModel):
 
     file_path: str | None = None
     rule_id: str | None = None
+    package_name: str | None = None
+    location: str | None = None
+    correlation_key: str | None = None
 
     status: str = "Open"
     risk_score: float | None = Field(default=None, ge=0, le=100)

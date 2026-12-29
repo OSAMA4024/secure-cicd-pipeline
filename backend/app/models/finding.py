@@ -19,6 +19,9 @@ class Finding(Base):
 
     file_path = Column(Text, nullable=True)
     rule_id = Column(String(255), nullable=True)
+    package_name = Column(String(255), nullable=True)
+    location = Column(Text, nullable=True)
+    correlation_key = Column(String(255), nullable=True, index=True)
 
     status = Column(String(30), nullable=False, default="Open")
 

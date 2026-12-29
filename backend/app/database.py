@@ -24,7 +24,6 @@ SessionLocal = sessionmaker(
 
 Base = declarative_base()
 
-from app.models import Finding
 
 def get_db():
     db = SessionLocal()
@@ -32,7 +31,6 @@ def get_db():
         yield db
     finally:
         db.close()
-
 
 def test_database_connection():
     with engine.connect() as connection:
