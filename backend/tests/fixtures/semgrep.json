@@ -1,0 +1,32 @@
+{
+  "version": "1.0.0",
+  "results": [
+    {
+      "check_id": "test.mutable-action-tag",
+      "path": ".github/workflows/ci.yml",
+      "start": {"line": 25, "col": 9},
+      "extra": {
+        "message": "Mutable action reference detected",
+        "severity": "WARNING"
+      }
+    },
+    {
+      "check_id": "test.mutable-action-tag",
+      "path": ".github/workflows/ci.yml",
+      "start": {"line": 72, "col": 9},
+      "extra": {
+        "message": "Mutable action reference detected",
+        "severity": "WARNING"
+      }
+    },
+    {
+      "check_id": "test.mutable-action-tag",
+      "path": ".github/workflows/ci.yml",
+      "start": {"line": 105, "col": 9},
+      "extra": {
+        "message": "Mutable action reference detected",
+        "severity": "WARNING"
+      }
+    }
+  ]
+}

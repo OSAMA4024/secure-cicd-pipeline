@@ -1,0 +1,16 @@
+{
+  "artifacts": [
+    {
+      "id": "test-component-001",
+      "name": "sample-package",
+      "version": "1.2.3",
+      "type": "npm",
+      "purl": "pkg:npm/sample-package@1.2.3",
+      "locations": [
+        {
+          "path": "/app/node_modules/sample-package/package.json"
+        }
+      ]
+    }
+  ]
+}

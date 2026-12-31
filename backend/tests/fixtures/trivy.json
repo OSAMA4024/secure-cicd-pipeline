@@ -1,0 +1,32 @@
+{
+  "SchemaVersion": 2,
+  "ArtifactName": "test-application",
+  "Results": [
+    {
+      "Target": "alpine",
+      "Vulnerabilities": [
+        {
+          "VulnerabilityID": "CVE-2024-1234",
+          "PkgName": "openssl",
+          "Title": "OpenSSL vulnerability",
+          "Description": "Test vulnerability",
+          "Severity": "HIGH",
+          "InstalledVersion": "1.0.0"
+        }
+      ]
+    },
+    {
+      "Target": "package-lock.json",
+      "Vulnerabilities": [
+        {
+          "VulnerabilityID": "CVE-2024-5678",
+          "PkgName": "sample-package",
+          "Title": "Sample package vulnerability",
+          "Description": "Another test vulnerability",
+          "Severity": "MEDIUM",
+          "InstalledVersion": "2.0.0"
+        }
+      ]
+    }
+  ]
+}

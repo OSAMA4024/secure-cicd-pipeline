@@ -11,7 +11,7 @@ from app.services.deduplication import fingerprint, process_finding
 from app.services.normalization import normalize_report
 
 
-REPORTS = Path(__file__).resolve().parents[2] / "reports" / "json"
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
 
 @pytest.fixture
@@ -34,7 +34,7 @@ def db_session():
 
 
 def load_semgrep_findings():
-    with (REPORTS / "semgrep.json").open("r", encoding="utf-8") as handle:
+    with (FIXTURES / "semgrep.json").open("r", encoding="utf-8") as handle:
         report = json.load(handle)
     return normalize_report("Semgrep", report)
 
