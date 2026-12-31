@@ -4,6 +4,8 @@ from app.api.risk import router as risk_router
 from app.api.builds import router as builds_router
 from app.api.policy import router as policy_router
 from app.api.releases import router as releases_router
+from app.api.auth import router as auth_router
+from app.api.applications import router as applications_router
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi import FastAPI, HTTPException
 from sqlalchemy import text
@@ -22,9 +24,16 @@ app.include_router(risk_router)
 app.include_router(builds_router)
 app.include_router(policy_router)
 app.include_router(releases_router)
+app.include_router(auth_router)
+app.include_router(applications_router)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:8080",
+        "http://127.0.0.1:8080",
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

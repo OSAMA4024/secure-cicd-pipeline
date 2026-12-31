@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BuildsRouteImport } from './routes/builds'
 import { Route as FindingsRouteImport } from './routes/findings'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as PipelinesRouteImport } from './routes/pipelines'
 import { Route as PoliciesRouteImport } from './routes/policies'
 import { Route as RegressionsRouteImport } from './routes/regressions'
@@ -33,6 +34,11 @@ const BuildsRoute = BuildsRouteImport.update({
 const FindingsRoute = FindingsRouteImport.update({
   id: '/findings',
   path: '/findings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PipelinesRoute = PipelinesRouteImport.update({
@@ -75,6 +81,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/builds': typeof BuildsRoute
   '/findings': typeof FindingsRoute
+  '/login': typeof LoginRoute
   '/pipelines': typeof PipelinesRoute
   '/policies': typeof PoliciesRoute
   '/regressions': typeof RegressionsRoute
@@ -87,6 +94,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/builds': typeof BuildsRoute
   '/findings': typeof FindingsRoute
+  '/login': typeof LoginRoute
   '/pipelines': typeof PipelinesRoute
   '/policies': typeof PoliciesRoute
   '/regressions': typeof RegressionsRoute
@@ -100,6 +108,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/builds': typeof BuildsRoute
   '/findings': typeof FindingsRoute
+  '/login': typeof LoginRoute
   '/pipelines': typeof PipelinesRoute
   '/policies': typeof PoliciesRoute
   '/regressions': typeof RegressionsRoute
@@ -114,6 +123,7 @@ export interface FileRouteTypes {
     | '/'
     | '/builds'
     | '/findings'
+    | '/login'
     | '/pipelines'
     | '/policies'
     | '/regressions'
@@ -126,6 +136,7 @@ export interface FileRouteTypes {
     | '/'
     | '/builds'
     | '/findings'
+    | '/login'
     | '/pipelines'
     | '/policies'
     | '/regressions'
@@ -138,6 +149,7 @@ export interface FileRouteTypes {
     | '/'
     | '/builds'
     | '/findings'
+    | '/login'
     | '/pipelines'
     | '/policies'
     | '/regressions'
@@ -151,6 +163,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BuildsRoute: typeof BuildsRoute
   FindingsRoute: typeof FindingsRoute
+  LoginRoute: typeof LoginRoute
   PipelinesRoute: typeof PipelinesRoute
   PoliciesRoute: typeof PoliciesRoute
   RegressionsRoute: typeof RegressionsRoute
@@ -181,6 +194,13 @@ declare module '@tanstack/react-router' {
       path: '/findings'
       fullPath: '/findings'
       preLoaderRoute: typeof FindingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pipelines': {
@@ -239,6 +259,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BuildsRoute: BuildsRoute,
   FindingsRoute: FindingsRoute,
+  LoginRoute: LoginRoute,
   PipelinesRoute: PipelinesRoute,
   PoliciesRoute: PoliciesRoute,
   RegressionsRoute: RegressionsRoute,

@@ -36,13 +36,25 @@ class FindingBase(BaseModel):
     build_id: UUID | None = None
 
 
-class FindingCreate(FindingBase):
-    pass
+class FindingCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    scanner: str = Field(min_length=1, max_length=50)
+    title: str = Field(min_length=1, max_length=255)
+    description: str | None = None
+    severity: str = Field(min_length=1, max_length=20)
+    file_path: str | None = None
+    rule_id: str | None = None
+    package_name: str | None = None
+    location: str | None = None
+    correlation_key: str | None = None
+    build_id: UUID | None = None
 
 
 class FindingResponse(FindingBase):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
+    application_id: UUID | None
     first_detected: datetime
     last_detected: datetime

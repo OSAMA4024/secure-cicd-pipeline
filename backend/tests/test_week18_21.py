@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.models import (
+    Application,
     Build,
     BuildFinding,
     Finding,
@@ -14,6 +15,7 @@ from app.models import (
     RegressionRecord,
     ReleaseDecision,
     ReleaseApprovalEvent,
+    User,
 )
 from app.services.policy_engine import execute_policy
 from app.services.regression_detection import compare_builds
@@ -29,6 +31,8 @@ def db_session():
         poolclass=StaticPool,
     )
     for table in (
+        User.__table__,
+        Application.__table__,
         Finding.__table__,
         Build.__table__,
         BuildFinding.__table__,

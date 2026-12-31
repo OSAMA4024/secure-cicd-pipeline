@@ -5,6 +5,7 @@ from app.models.build import Build, BuildFinding
 from app.models.regression import RegressionComparison, RegressionRecord
 from app.models.policy_evaluation import PolicyEvaluation
 from app.models.release_decision import ReleaseDecision, ReleaseApprovalEvent
+from app.models.identity import Application, User
 
 __all__ = [
     "Finding",
@@ -17,4 +18,6 @@ __all__ = [
     "PolicyEvaluation",
     "ReleaseDecision",
     "ReleaseApprovalEvent",
+    "Application",
+    "User",
 ]

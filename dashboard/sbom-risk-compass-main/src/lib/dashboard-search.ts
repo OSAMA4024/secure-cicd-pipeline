@@ -6,6 +6,7 @@ export const dashboardSearchSchema = z.object({
   scanner: z.string().optional(),
   status: z.string().optional(),
   sort: z.string().optional(),
+  riskCategory: z.string().optional(),
   page: z.coerce.number().int().catch(1).optional(),
   ecosystem: z.string().optional(),
   dependency: z.string().optional(),

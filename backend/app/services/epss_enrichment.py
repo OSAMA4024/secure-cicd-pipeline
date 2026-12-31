@@ -98,7 +98,7 @@ def fetch_epss(cve_ids: list[str], client: httpx.Client | None = None) -> dict[s
 
 def enrich_findings_epss(db: Session, finding_ids: list[Any] | None = None, refresh: bool = False) -> dict[str, int]:
     query = db.query(Finding)
-    if finding_ids:
+    if finding_ids is not None:
         query = query.filter(Finding.id.in_(finding_ids))
 
     findings = query.all()

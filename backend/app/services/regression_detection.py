@@ -22,18 +22,34 @@ def _finding_identity(finding: Finding) -> str:
     })
 
 
-def findings_for_build(db: Session, build_id: Any) -> list[Finding]:
-    return (
-        db.query(Finding)
-        .join(BuildFinding, BuildFinding.finding_id == Finding.id)
-        .filter(BuildFinding.build_id == build_id)
-        .all()
+def findings_for_build(
+    db: Session,
+    build_id: Any,
+    application_id: Any = None,
+) -> list[Finding]:
+    query = db.query(Finding).join(
+        BuildFinding, BuildFinding.finding_id == Finding.id
+    ).filter(
+        BuildFinding.build_id == build_id,
+        Finding.application_id == application_id,
     )
+    return query.all()
 
 
-def compare_builds(db: Session, current_build_id: Any, baseline_build_id: Any) -> dict[str, Any]:
-    current = db.query(Build).filter(Build.id == current_build_id).first()
-    baseline = db.query(Build).filter(Build.id == baseline_build_id).first()
+def compare_builds(
+    db: Session,
+    current_build_id: Any,
+    baseline_build_id: Any,
+    application_id: Any = None,
+) -> dict[str, Any]:
+    current = db.query(Build).filter(
+        Build.id == current_build_id,
+        Build.application_id == application_id,
+    ).first()
+    baseline = db.query(Build).filter(
+        Build.id == baseline_build_id,
+        Build.application_id == application_id,
+    ).first()
     if not current:
         raise LookupError("Current build not found")
     if not baseline:
@@ -66,8 +82,8 @@ def compare_builds(db: Session, current_build_id: Any, baseline_build_id: Any) -
             "records": records,
         }
 
-    current_findings = findings_for_build(db, current.id)
-    baseline_findings = findings_for_build(db, baseline.id)
+    current_findings = findings_for_build(db, current.id, application_id)
+    baseline_findings = findings_for_build(db, baseline.id, application_id)
     current_map = {_finding_identity(finding): finding for finding in current_findings}
     baseline_map = {_finding_identity(finding): finding for finding in baseline_findings}
 

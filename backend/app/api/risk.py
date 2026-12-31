@@ -7,8 +7,10 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from app.api.dependencies import get_current_application
 from app.database import get_db
 from app.models import Finding
+from app.models.identity import Application
 from app.schemas.finding import FindingResponse
 from app.services.cvss_enrichment import enrich_findings_cvss
 from app.services.epss_enrichment import enrich_findings_epss
@@ -41,46 +43,80 @@ class RiskCalculationResponse(BaseModel):
     recalculated: int
 
 
+def _application_finding_ids(
+    db: Session,
+    application: Application,
+    requested_ids: list[UUID] | None,
+) -> list[UUID]:
+    query = db.query(Finding.id).filter(Finding.application_id == application.id)
+    if requested_ids is None:
+        return [row[0] for row in query.all()]
+    unique_ids = list(dict.fromkeys(requested_ids))
+    owned_ids = {row[0] for row in query.filter(Finding.id.in_(unique_ids)).all()}
+    if owned_ids != set(unique_ids):
+        raise HTTPException(status_code=404, detail="Finding not found")
+    return unique_ids
+
+
 @router.post("/enrich/cvss", response_model=EnrichmentResponse)
-def enrich_cvss(request: EnrichmentRequest, db: Session = Depends(get_db)):
+def enrich_cvss(
+    request: EnrichmentRequest,
+    application: Application = Depends(get_current_application),
+    db: Session = Depends(get_db),
+):
     result = enrich_findings_cvss(
         db,
-        finding_ids=[finding_id for finding_id in request.finding_ids] if request.finding_ids else None,
+        finding_ids=_application_finding_ids(db, application, request.finding_ids),
         refresh=request.refresh,
     )
     return result
 
 
 @router.post("/enrich/epss", response_model=EnrichmentResponse)
-def enrich_epss(request: EnrichmentRequest, db: Session = Depends(get_db)):
+def enrich_epss(
+    request: EnrichmentRequest,
+    application: Application = Depends(get_current_application),
+    db: Session = Depends(get_db),
+):
     result = enrich_findings_epss(
         db,
-        finding_ids=[finding_id for finding_id in request.finding_ids] if request.finding_ids else None,
+        finding_ids=_application_finding_ids(db, application, request.finding_ids),
         refresh=request.refresh,
     )
     return result
 
 
 @router.post("/calculate", response_model=RiskCalculationResponse)
-def calculate_risk(request: EnrichmentRequest, db: Session = Depends(get_db)):
+def calculate_risk(
+    request: EnrichmentRequest,
+    application: Application = Depends(get_current_application),
+    db: Session = Depends(get_db),
+):
     result = calculate_findings_risk(
         db,
-        finding_ids=[finding_id for finding_id in request.finding_ids] if request.finding_ids else None,
+        finding_ids=_application_finding_ids(db, application, request.finding_ids),
     )
     return result
 
 
 @router.post("/classify")
-def classify_risk(request: EnrichmentRequest, db: Session = Depends(get_db)):
+def classify_risk(
+    request: EnrichmentRequest,
+    application: Application = Depends(get_current_application),
+    db: Session = Depends(get_db),
+):
     return classify_findings(
         db,
-        finding_ids=[finding_id for finding_id in request.finding_ids] if request.finding_ids else None,
+        finding_ids=_application_finding_ids(db, application, request.finding_ids),
     )
 
 
 @router.get("/classification/summary")
-def classification_summary(db: Session = Depends(get_db)):
-    findings = db.query(Finding).all()
+def classification_summary(
+    application: Application = Depends(get_current_application),
+    db: Session = Depends(get_db),
+):
+    findings = db.query(Finding).filter(Finding.application_id == application.id).all()
     summary = {
         "total_findings": len(findings),
         "critical": sum(1 for finding in findings if finding.risk_category == "CRITICAL"),
@@ -94,8 +130,11 @@ def classification_summary(db: Session = Depends(get_db)):
 
 
 @router.get("/summary")
-def risk_summary(db: Session = Depends(get_db)):
-    findings = db.query(Finding).all()
+def risk_summary(
+    application: Application = Depends(get_current_application),
+    db: Session = Depends(get_db),
+):
+    findings = db.query(Finding).filter(Finding.application_id == application.id).all()
     cvss_complete = sum(1 for finding in findings if finding.cvss_score is not None)
     epss_complete = sum(1 for finding in findings if finding.epss_probability is not None)
     risk_complete = sum(
@@ -130,9 +169,10 @@ def risk_findings(
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=100, ge=1, le=1000),
     incomplete_only: bool = False,
+    application: Application = Depends(get_current_application),
     db: Session = Depends(get_db),
 ):
-    query = db.query(Finding)
+    query = db.query(Finding).filter(Finding.application_id == application.id)
     if incomplete_only:
         query = query.filter(
             (Finding.cvss_score.is_(None)) | (Finding.epss_probability.is_(None))

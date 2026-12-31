@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import Column, String, DateTime
+from sqlalchemy import Column, String, DateTime, ForeignKey
 from sqlalchemy.dialects.postgresql import UUID, JSONB
 from sqlalchemy.sql import func
 
@@ -32,6 +32,12 @@ class ScanReport(Base):
         nullable=False
     )
 
+    application_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("applications.id", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
+    )
     build_id = Column(UUID(as_uuid=True), nullable=True, index=True)
 
     raw_report = Column(

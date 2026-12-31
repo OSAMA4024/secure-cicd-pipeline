@@ -25,7 +25,7 @@ def calculate_risk_score(cvss_score: float | None, epss_probability: float | Non
 
 def calculate_findings_risk(db: Session, finding_ids: list[Any] | None = None) -> dict[str, int]:
     query = db.query(Finding)
-    if finding_ids:
+    if finding_ids is not None:
         query = query.filter(Finding.id.in_(finding_ids))
 
     findings = query.all()

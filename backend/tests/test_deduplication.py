@@ -6,7 +6,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.models import Finding
+from app.models import Application, Finding, User
 from app.services.deduplication import fingerprint, process_finding
 from app.services.normalization import normalize_report
 
@@ -21,6 +21,8 @@ def db_session():
         connect_args={"check_same_thread": False},
         poolclass=StaticPool,
     )
+    User.__table__.create(bind=engine)
+    Application.__table__.create(bind=engine)
     Finding.__table__.create(bind=engine)
     session_factory = sessionmaker(bind=engine, class_=Session)
     session = session_factory()
@@ -103,3 +105,30 @@ def test_trivy_deduplication_still_uses_vulnerability_and_package(db_session):
     stored = db_session.query(Finding).one()
     assert stored.scanner == "trivy"
     assert stored.location == "1.0.0"
+
+
+def test_deduplication_is_scoped_to_application(db_session):
+    user = User(email="owner@example.test", password_hash="test-hash")
+    db_session.add(user)
+    db_session.flush()
+    first_app = Application(owner_user_id=user.id, name="first")
+    second_app = Application(owner_user_id=user.id, name="second")
+    db_session.add_all([first_app, second_app])
+    db_session.flush()
+    finding = {
+        "scanner": "trivy",
+        "title": "Shared CVE identity",
+        "severity": "HIGH",
+        "rule_id": "CVE-2025-1234",
+        "package_name": "sample-package",
+    }
+
+    process_finding(db_session, finding, first_app.id)
+    process_finding(db_session, finding, first_app.id)
+    process_finding(db_session, finding, second_app.id)
+    db_session.commit()
+
+    assert db_session.query(Finding).count() == 2
+    assert {
+        row.application_id for row in db_session.query(Finding).all()
+    } == {first_app.id, second_app.id}

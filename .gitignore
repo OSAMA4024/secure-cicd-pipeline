@@ -17,3 +17,10 @@ __pycache__/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+
+# Generated scanner reports and local artifacts
+reports/json/
+reports/sarif/
+reports/html/
+reports/sbom/
+reports/zap.yaml

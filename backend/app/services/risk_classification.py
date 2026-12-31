@@ -36,7 +36,7 @@ def classify_risk_score(score: float | None, cvss_score: float | None = None, ep
 
 def classify_findings(db: Session, finding_ids: list[Any] | None = None) -> dict[str, int]:
     query = db.query(Finding)
-    if finding_ids:
+    if finding_ids is not None:
         query = query.filter(Finding.id.in_(finding_ids))
     findings = query.all()
     counts = {"LOW": 0, "MEDIUM": 0, "HIGH": 0, "CRITICAL": 0, "INCOMPLETE": 0, "UNSCORED": 0}

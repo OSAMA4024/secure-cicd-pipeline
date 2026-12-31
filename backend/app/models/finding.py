@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, Text, Float, DateTime, CheckConstraint
+from sqlalchemy import Column, String, Text, Float, DateTime, CheckConstraint, ForeignKey
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.sql import func
 import uuid
@@ -11,6 +11,12 @@ class Finding(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
 
+    application_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("applications.id", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
+    )
     scanner = Column(String(50), nullable=False, index=True)
     title = Column(String(255), nullable=False)
     description = Column(Text, nullable=True)

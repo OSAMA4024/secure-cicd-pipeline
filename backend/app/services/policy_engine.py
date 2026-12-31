@@ -9,7 +9,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from app.models import Finding, PolicyEvaluation, RegressionRecord
+from app.models import Build, BuildFinding, Finding, PolicyEvaluation, RegressionRecord
 from app.models.regression import RegressionComparison
 
 
@@ -17,8 +17,17 @@ POLICY_VERSION = "securegate-policy-v1"
 POLICY_ROOT = Path(__file__).resolve().parents[3] / "policies"
 
 
-def collect_policy_input(db: Session, build_id: Any = None) -> dict[str, Any]:
-    findings = db.query(Finding).all()
+def collect_policy_input(
+    db: Session,
+    build_id: Any = None,
+    application_id: Any = None,
+) -> dict[str, Any]:
+    findings_query = db.query(Finding).filter(Finding.application_id == application_id)
+    if build_id is not None:
+        findings_query = findings_query.join(
+            BuildFinding, BuildFinding.finding_id == Finding.id
+        ).filter(BuildFinding.build_id == build_id)
+    findings = findings_query.all()
     risk_classifications = []
     for finding in findings:
         risk_classifications.append({
@@ -34,7 +43,14 @@ def collect_policy_input(db: Session, build_id: Any = None) -> dict[str, Any]:
         records = (
             db.query(RegressionRecord)
             .join(RegressionComparison, RegressionRecord.comparison_id == RegressionComparison.id)
-            .filter(RegressionComparison.current_build_id == build_id)
+            .filter(
+                RegressionComparison.current_build_id == build_id,
+                RegressionComparison.current_build_id.in_(
+                    db.query(Build.id).filter(
+                        Build.application_id == application_id
+                    )
+                ),
+            )
             .all()
         )
         for record in records:
@@ -58,13 +74,19 @@ def _conftest_executable() -> str | None:
     return shutil.which(os.getenv("CONFTEST_EXECUTABLE", "conftest"))
 
 
-def execute_policy(db: Session, policy_input: dict[str, Any], build_id: Any = None) -> PolicyEvaluation:
+def execute_policy(
+    db: Session,
+    policy_input: dict[str, Any],
+    build_id: Any = None,
+    application_id: Any = None,
+) -> PolicyEvaluation:
     opa = _opa_executable()
     conftest = _conftest_executable()
     policy_file = POLICY_ROOT / "security.rego"
 
     if not policy_file.exists():
         evaluation = PolicyEvaluation(
+            application_id=application_id,
             build_id=build_id,
             evaluation_status="EVALUATION_UNAVAILABLE",
             policy_version=POLICY_VERSION,
@@ -122,6 +144,7 @@ def execute_policy(db: Session, policy_input: dict[str, Any], build_id: Any = No
             }
         else:
             evaluation = PolicyEvaluation(
+                application_id=application_id,
                 build_id=build_id,
                 evaluation_status="EVALUATION_UNAVAILABLE",
                 policy_version=POLICY_VERSION,
@@ -136,6 +159,7 @@ def execute_policy(db: Session, policy_input: dict[str, Any], build_id: Any = No
             return evaluation
     except (subprocess.TimeoutExpired, subprocess.SubprocessError, json.JSONDecodeError, RuntimeError, ValueError) as exc:
         evaluation = PolicyEvaluation(
+            application_id=application_id,
             build_id=build_id,
             evaluation_status="EVALUATION_FAILED",
             policy_version=POLICY_VERSION,
@@ -159,6 +183,7 @@ def execute_policy(db: Session, policy_input: dict[str, Any], build_id: Any = No
         explanations = sorted(set(explanations + violations))
 
     evaluation = PolicyEvaluation(
+        application_id=application_id,
         build_id=build_id,
         evaluation_status="SUCCEEDED",
         policy_version=POLICY_VERSION,

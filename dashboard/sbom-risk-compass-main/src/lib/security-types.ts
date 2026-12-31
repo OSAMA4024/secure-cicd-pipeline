@@ -1,26 +1,42 @@
-export type Severity = "Critical" | "High" | "Medium" | "Low";
+export type Severity = "Critical" | "High" | "Medium" | "Low" | "Info" | "Unknown";
 export type RiskBand = Severity;
 export type FindingStatus = "Open" | "In review" | "Resolved";
 export type RegressionStatus = "NEW" | "EXISTING" | "RESOLVED" | "RISK INCREASED";
-export type ScannerId = "gitleaks" | "semgrep" | "trivy" | "checkov" | "zap" | "syft";
+export type ScannerId = "gitleaks" | "semgrep" | "trivy" | "checkov" | "zap" | "syft" | "unknown";
 
 export interface Finding {
   id: string;
   title: string;
   scanner: ScannerId;
   cve: string;
+  ruleId?: string | null | undefined;
   packageName: string;
   affectedVersion: string;
+  cvssVector?: string | null | undefined;
+  cvssVersion?: string | null | undefined;
+  cvssSource?: string | null | undefined;
+  cvssUpdatedAt?: string | null | undefined;
+  epssPercentile?: number | null | undefined;
+  epssScoreDate?: string | null | undefined;
+  epssUpdatedAt?: string | null | undefined;
   severity: Severity;
   cvss: number | null;
   epss: number | null;
   status: FindingStatus;
-  regression: RegressionStatus;
+  regression?: RegressionStatus | undefined;
+  riskScore?: number | null | undefined;
+  riskCategory?: string | null | undefined;
+  riskStatus?: string | null | undefined;
+  riskFormulaVersion?: string | null | undefined;
+  riskCalculatedAt?: string | null | undefined;
   description: string;
   evidence: string;
   filePath: string;
+  location?: string | null | undefined;
   recommendation: string;
   firstSeen: string;
+  firstDetectedAt?: string | null | undefined;
+  lastDetected?: string | null | undefined;
   buildId: string;
 }
 

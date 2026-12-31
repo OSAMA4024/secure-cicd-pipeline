@@ -6,7 +6,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.models import Finding
+from app.models import Application, Finding, User
 from app.services.cvss_enrichment import extract_trivy_cvss, fetch_nvd_cvss, parse_nvd_response
 from app.services.epss_enrichment import fetch_epss, parse_epss_response
 from app.services.risk_scoring import calculate_findings_risk, calculate_risk_score
@@ -19,6 +19,8 @@ def db_session():
         connect_args={"check_same_thread": False},
         poolclass=StaticPool,
     )
+    User.__table__.create(bind=engine)
+    Application.__table__.create(bind=engine)
     Finding.__table__.create(bind=engine)
     session_factory = sessionmaker(bind=engine, class_=Session)
     session = session_factory()

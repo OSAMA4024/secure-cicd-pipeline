@@ -4,28 +4,47 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from app.models import Build, Finding, PolicyEvaluation, ReleaseApprovalEvent, ReleaseDecision
+from app.models import Build, BuildFinding, Finding, PolicyEvaluation, ReleaseApprovalEvent, ReleaseDecision
 from app.services.policy_engine import collect_policy_input, execute_policy
 from app.services.risk_classification import classify_findings
 
 
-def evaluate_release(db: Session, build_id: Any) -> ReleaseDecision:
-    build = db.query(Build).filter(Build.id == build_id).first()
+def evaluate_release(db: Session, build_id: Any, application_id: Any = None) -> ReleaseDecision:
+    build = db.query(Build).filter(
+        Build.id == build_id,
+        Build.application_id == application_id,
+    ).first()
     if not build:
         raise LookupError("Build not found")
 
-    classify_findings(db)
+    finding_ids = [
+        row[0]
+        for row in db.query(BuildFinding.finding_id)
+        .join(Finding, Finding.id == BuildFinding.finding_id)
+        .filter(
+            BuildFinding.build_id == build.id,
+            Finding.application_id == application_id,
+        )
+        .all()
+    ]
+    classify_findings(db, finding_ids=finding_ids)
+    app_findings = db.query(Finding).join(
+        BuildFinding, BuildFinding.finding_id == Finding.id
+    ).filter(
+        Finding.application_id == application_id,
+        BuildFinding.build_id == build.id,
+    )
     risk_summary = {
-        "critical": db.query(Finding).filter(Finding.risk_category == "CRITICAL").count(),
-        "high": db.query(Finding).filter(Finding.risk_category == "HIGH").count(),
-        "medium": db.query(Finding).filter(Finding.risk_category == "MEDIUM").count(),
-        "low": db.query(Finding).filter(Finding.risk_category == "LOW").count(),
-        "incomplete": db.query(Finding).filter(Finding.risk_status == "INCOMPLETE").count(),
-        "unscored": db.query(Finding).filter(Finding.risk_status == "UNSCORED").count(),
+        "critical": app_findings.filter(Finding.risk_category == "CRITICAL").count(),
+        "high": app_findings.filter(Finding.risk_category == "HIGH").count(),
+        "medium": app_findings.filter(Finding.risk_category == "MEDIUM").count(),
+        "low": app_findings.filter(Finding.risk_category == "LOW").count(),
+        "incomplete": app_findings.filter(Finding.risk_status == "INCOMPLETE").count(),
+        "unscored": app_findings.filter(Finding.risk_status == "UNSCORED").count(),
     }
 
-    policy_input = collect_policy_input(db, build.id)
-    policy = execute_policy(db, policy_input, build.id)
+    policy_input = collect_policy_input(db, build.id, application_id)
+    policy = execute_policy(db, policy_input, build.id, application_id)
 
     if policy.evaluation_status != "SUCCEEDED":
         decision = "BLOCK"
@@ -59,14 +78,24 @@ def evaluate_release(db: Session, build_id: Any) -> ReleaseDecision:
     return release
 
 
-def record_release_action(db: Session, decision_id: Any, approval_status: str, approver_identity: str, comment: str | None) -> ReleaseApprovalEvent:
-    decision = db.query(ReleaseDecision).filter(ReleaseDecision.id == decision_id).first()
+def record_release_action(
+    db: Session,
+    decision_id: Any,
+    approval_status: str,
+    approver_identity: str,
+    comment: str | None,
+    application_id: Any = None,
+) -> ReleaseApprovalEvent:
+    decision = db.query(ReleaseDecision).join(
+        Build, Build.id == ReleaseDecision.build_id
+    ).filter(
+        ReleaseDecision.id == decision_id,
+        Build.application_id == application_id,
+    ).first()
     if not decision:
         raise LookupError("Release decision not found")
-    if approval_status == "APPROVED" and decision.decision == "BLOCK":
-        raise PermissionError("BLOCK decisions cannot be approved")
-    if approval_status == "APPROVED" and decision.decision != "REQUIRE_APPROVAL":
-        raise PermissionError("Only REQUIRE_APPROVAL decisions can be approved")
+    if decision.decision != "REQUIRE_APPROVAL":
+        raise PermissionError("Only REQUIRE_APPROVAL decisions can be approved or rejected")
 
     event = ReleaseApprovalEvent(
         decision_id=decision.id,

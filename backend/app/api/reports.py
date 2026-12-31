@@ -4,9 +4,11 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, Query
 from sqlalchemy.orm import Session
 
+from app.api.dependencies import get_current_application
 from app.database import get_db
 from app.models import Build, BuildFinding, Finding, ScanReport, SbomComponent
-from app.schemas.scan_report import NormalizeReportResponse, ScanReportResponse
+from app.models.identity import Application
+from app.schemas.scan_report import NormalizeReportResponse, ScanReportResponse, SbomComponentResponse
 from app.services.deduplication import correlate_findings, process_finding
 from app.services.normalization import normalize_report
 
@@ -21,6 +23,7 @@ async def upload_report(
     scanner: str,
     file: UploadFile = File(...),
     build_id: UUID | None = Query(default=None),
+    application: Application = Depends(get_current_application),
     db: Session = Depends(get_db),
 ):
     scanner = scanner.lower()
@@ -39,7 +42,10 @@ async def upload_report(
     if not content:
         raise HTTPException(status_code=422, detail="Report file is empty")
     if build_id:
-        if not db.query(Build).filter(Build.id == build_id).first():
+        if not db.query(Build).filter(
+            Build.id == build_id,
+            Build.application_id == application.id,
+        ).first():
             raise HTTPException(status_code=404, detail="Build not found")
 
     try:
@@ -54,6 +60,7 @@ async def upload_report(
         scanner=scanner,
         filename=file.filename,
         report_type="sbom" if scanner == "syft" else "security",
+        application_id=application.id,
         raw_report=raw_report,
         build_id=build_id,
     )
@@ -64,21 +71,54 @@ async def upload_report(
 
 
 @router.get("/", response_model=list[ScanReportResponse])
-def list_reports(db: Session = Depends(get_db)):
-    return db.query(ScanReport).order_by(ScanReport.uploaded_at.desc()).all()
+def list_reports(
+    application: Application = Depends(get_current_application),
+    db: Session = Depends(get_db),
+):
+    return db.query(ScanReport).filter(
+        ScanReport.application_id == application.id
+    ).order_by(ScanReport.uploaded_at.desc()).all()
+
+
+@router.get("/sbom/components", response_model=list[SbomComponentResponse])
+def list_sbom_components(
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=100, ge=1, le=1000),
+    application: Application = Depends(get_current_application),
+    db: Session = Depends(get_db),
+):
+    return db.query(SbomComponent).join(
+        ScanReport, ScanReport.id == SbomComponent.report_id
+    ).filter(
+        ScanReport.application_id == application.id
+    ).order_by(SbomComponent.name.asc()).offset(skip).limit(limit).all()
 
 
 @router.get("/{report_id}", response_model=ScanReportResponse)
-def get_report(report_id: UUID, db: Session = Depends(get_db)):
-    report = db.query(ScanReport).filter(ScanReport.id == report_id).first()
+def get_report(
+    report_id: UUID,
+    application: Application = Depends(get_current_application),
+    db: Session = Depends(get_db),
+):
+    report = db.query(ScanReport).filter(
+        ScanReport.id == report_id,
+        ScanReport.application_id == application.id,
+    ).first()
     if not report:
         raise HTTPException(status_code=404, detail="Report not found")
     return report
 
 
 @router.post("/{report_id}/normalize", response_model=NormalizeReportResponse)
-def normalize_report_endpoint(report_id: UUID, db: Session = Depends(get_db)):
-    report = db.query(ScanReport).filter(ScanReport.id == report_id).first()
+def normalize_report_endpoint(
+    report_id: UUID,
+    application: Application = Depends(get_current_application),
+    db: Session = Depends(get_db),
+):
+    report = db.query(ScanReport).filter(
+        ScanReport.id == report_id,
+        ScanReport.application_id == application.id,
+    ).first()
     if not report:
         raise HTTPException(status_code=404, detail="Report not found")
 
@@ -104,7 +144,7 @@ def normalize_report_endpoint(report_id: UUID, db: Session = Depends(get_db)):
             sbom_components += 1
     else:
         for finding_data in normalized:
-            finding, was_created = process_finding(db, finding_data)
+            finding, was_created = process_finding(db, finding_data, application_id=application.id)
             if report.build_id:
                 exists = db.query(BuildFinding).filter(
                     BuildFinding.build_id == report.build_id,
@@ -119,7 +159,11 @@ def normalize_report_endpoint(report_id: UUID, db: Session = Depends(get_db)):
                 updated += 1
 
     db.commit()
-    correlate_findings(db, db.query(Finding).all())
+    correlate_findings(
+        db,
+        db.query(Finding).filter(Finding.application_id == application.id).all(),
+        application_id=application.id,
+    )
     db.commit()
 
     return NormalizeReportResponse(

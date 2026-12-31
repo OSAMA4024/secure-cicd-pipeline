@@ -122,7 +122,7 @@ def fetch_nvd_cvss(cve_id: str, client: httpx.Client | None = None) -> dict[str,
 
 def enrich_findings_cvss(db: Session, finding_ids: list[Any] | None = None, refresh: bool = False) -> dict[str, int]:
     query = db.query(Finding).filter(Finding.scanner != "syft")
-    if finding_ids:
+    if finding_ids is not None:
         query = query.filter(Finding.id.in_(finding_ids))
 
     external_enabled = os.getenv("EXTERNAL_ENRICHMENT_ENABLED", "false").lower() in {"1", "true", "yes"}
