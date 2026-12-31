@@ -35,6 +35,29 @@ def test_trivy_normalizes_multiple_result_groups():
     assert len(findings) == expected
 
 
+def test_trivy_normalization_extracts_available_scanner_cvss():
+    report = {
+        "Results": [{
+            "Target": "alpine",
+            "Vulnerabilities": [{
+                "VulnerabilityID": "CVE-2024-1234",
+                "Severity": "HIGH",
+                "SeveritySource": "nvd",
+                "CVSS": {
+                    "nvd": {
+                        "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+                        "V3Score": 9.8,
+                    }
+                },
+            }]
+        }]
+    }
+    finding = normalize_report("trivy", report)[0]
+    assert finding["cvss_score"] == 9.8
+    assert finding["cvss_version"] == "3.1"
+    assert finding["cvss_source"] == "trivy:nvd"
+
+
 def test_checkov_failed_checks_only():
     report = load_report("checkov")
     findings = normalize_report("checkov", report)

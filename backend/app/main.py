@@ -1,5 +1,10 @@
 from app.api.findings import router as findings_router
 from app.api.reports import router as reports_router
+from app.api.risk import router as risk_router
+from app.api.builds import router as builds_router
+from app.api.policy import router as policy_router
+from app.api.releases import router as releases_router
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi import FastAPI, HTTPException
 from sqlalchemy import text
 
@@ -13,6 +18,17 @@ app = FastAPI(
 
 app.include_router(findings_router)
 app.include_router(reports_router)
+app.include_router(risk_router)
+app.include_router(builds_router)
+app.include_router(policy_router)
+app.include_router(releases_router)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 @app.get("/")
 def root():
     return {

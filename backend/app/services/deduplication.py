@@ -86,6 +86,15 @@ def process_finding(db: Session, finding: dict[str, Any]) -> tuple[Finding, bool
         existing.status = "Open"
         if normalized_finding.get("correlation_key"):
             existing.correlation_key = normalized_finding["correlation_key"]
+        for field in (
+            "cvss_score",
+            "cvss_vector",
+            "cvss_version",
+            "cvss_source",
+            "cvss_updated_at",
+        ):
+            if normalized_finding.get(field) is not None:
+                setattr(existing, field, normalized_finding[field])
         db.flush()
         return existing, False
 

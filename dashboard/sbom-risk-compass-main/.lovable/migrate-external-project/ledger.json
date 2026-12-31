@@ -1,0 +1,19 @@
+{
+  "source": "code archive",
+  "capabilities": [
+    { "capability": "code", "source": "sentinel-risk-lantern-main.zip", "outcome": "Dashboard, sample domain logic, tests, styling, metadata, ten screens, and supported page routes transferred; missing local policy logic restored, and the undocumented SBOM comparison replaced with an explicit no-snapshot state.", "status": "verified", "next_action": "None." },
+    { "capability": "schema", "source": "archive inspection", "outcome": "No application schema or database provider found.", "status": "not_applicable", "next_action": "None." },
+    { "capability": "records", "source": "archive inspection", "outcome": "No exported application records; only bundled illustrative demo fixtures are present.", "status": "not_applicable", "next_action": "Keep the demo fixtures labeled as samples; request real service data only if a provider is later supplied." },
+    { "capability": "auth identities", "source": "archive inspection", "outcome": "No sign-in or account identity flow found.", "status": "not_applicable", "next_action": "None." },
+    { "capability": "authorization", "source": "archive inspection", "outcome": "No user roles or access-control rules found.", "status": "not_applicable", "next_action": "None." },
+    { "capability": "uploaded file bytes", "source": "archive inspection", "outcome": "No user-uploaded file storage feature or file records found.", "status": "not_applicable", "next_action": "None." },
+    { "capability": "external providers", "source": "Settings screen and source scan", "outcome": "FastAPI is explicitly labeled a future integration and the dashboard makes no API calls; no active external provider integration exists in the source.", "status": "not_applicable", "next_action": "For future live security data or CI actions, provide the API endpoint and contract." },
+    { "capability": "public endpoints", "source": "archive inspection", "outcome": "No application API endpoints found; the dashboard lists planned endpoints only.", "status": "not_applicable", "next_action": "None." },
+    { "capability": "callbacks", "source": "archive inspection", "outcome": "No external callbacks or OAuth callbacks found.", "status": "not_applicable", "next_action": "None." },
+    { "capability": "webhooks", "source": "archive inspection", "outcome": "No webhooks found.", "status": "not_applicable", "next_action": "None." },
+    { "capability": "schedules", "source": "archive inspection", "outcome": "No scheduled or background jobs found.", "status": "not_applicable", "next_action": "None." },
+    { "capability": "secrets", "source": "archive inspection", "outcome": "No required environment variables or provider credentials found.", "status": "not_applicable", "next_action": "None." },
+    { "capability": "cutover", "source": "README references a published source URL", "outcome": "The source URL is left untouched; no production cutover has been performed.", "status": "pending", "next_action": "Review the migrated preview before choosing any cutover." },
+    { "capability": "verification", "source": "automated unit tests and preview browser checks", "outcome": "Platform build/typecheck passed; 11 tests passed; all 10 dashboard routes, findings URL search, sample policy updates, sample pipeline simulation, settings state, risk chart, and mobile navigation were exercised in the preview.", "status": "verified", "next_action": "None." }
+  ]
+}

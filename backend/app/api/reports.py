@@ -1,11 +1,11 @@
 import json
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, Query
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Finding, ScanReport, SbomComponent
+from app.models import Build, BuildFinding, Finding, ScanReport, SbomComponent
 from app.schemas.scan_report import NormalizeReportResponse, ScanReportResponse
 from app.services.deduplication import correlate_findings, process_finding
 from app.services.normalization import normalize_report
@@ -20,6 +20,7 @@ router = APIRouter(prefix="/reports", tags=["Security Reports"])
 async def upload_report(
     scanner: str,
     file: UploadFile = File(...),
+    build_id: UUID | None = Query(default=None),
     db: Session = Depends(get_db),
 ):
     scanner = scanner.lower()
@@ -37,6 +38,9 @@ async def upload_report(
         raise HTTPException(status_code=413, detail="Report file exceeds the 20 MB upload limit")
     if not content:
         raise HTTPException(status_code=422, detail="Report file is empty")
+    if build_id:
+        if not db.query(Build).filter(Build.id == build_id).first():
+            raise HTTPException(status_code=404, detail="Build not found")
 
     try:
         raw_report = json.loads(content)
@@ -51,6 +55,7 @@ async def upload_report(
         filename=file.filename,
         report_type="sbom" if scanner == "syft" else "security",
         raw_report=raw_report,
+        build_id=build_id,
     )
     db.add(report)
     db.commit()
@@ -100,6 +105,13 @@ def normalize_report_endpoint(report_id: UUID, db: Session = Depends(get_db)):
     else:
         for finding_data in normalized:
             finding, was_created = process_finding(db, finding_data)
+            if report.build_id:
+                exists = db.query(BuildFinding).filter(
+                    BuildFinding.build_id == report.build_id,
+                    BuildFinding.finding_id == finding.id,
+                ).first()
+                if not exists:
+                    db.add(BuildFinding(build_id=report.build_id, finding_id=finding.id))
             if was_created:
                 created += 1
                 created_findings.append(finding)

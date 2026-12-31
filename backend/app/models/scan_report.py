@@ -32,6 +32,8 @@ class ScanReport(Base):
         nullable=False
     )
 
+    build_id = Column(UUID(as_uuid=True), nullable=True, index=True)
+
     raw_report = Column(
         JSONB,
         nullable=False

@@ -15,7 +15,31 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: securegate-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
+  policy-validation:
+    name: OPA Policy Validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Pull Conftest
+        run: docker pull openpolicyagent/conftest:v0.63.0
+
+      - name: Format-check Rego policy
+        run: |
+          docker run --rm -v "$PWD:/repo" -w /repo openpolicyagent/conftest:v0.63.0 \
+            verify --policy policies
+
+      - name: Show policy rules
+        run: |
+          echo "SecureGate policy-as-code validation completed"
+          sed -n '1,220p' policies/security.rego
+
   application-test:
     name: Docker Application Test
     runs-on: ubuntu-latest

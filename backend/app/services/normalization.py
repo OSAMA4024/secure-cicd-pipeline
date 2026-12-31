@@ -3,6 +3,8 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from app.services.cvss_enrichment import extract_trivy_cvss
+
 logger = logging.getLogger(__name__)
 
 
@@ -101,6 +103,7 @@ def normalize_trivy(report: Any) -> list[dict[str, Any]]:
                 "package_name": package_name,
                 "location": _text(item.get("InstalledVersion")) or None,
                 "correlation_key": vulnerability_id or None,
+                **extract_trivy_cvss(item),
             })
     return findings
 
